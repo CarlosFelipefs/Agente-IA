@@ -114,6 +114,60 @@ class Assistant(Agent, llm.ToolContext):
         """Abre aplicativos no computador pelo nome (ex: bloco de notas, calculadora, cmd, navegador, word)."""
         return self.jarvis_control.abrir_aplicativo(nome_app)
 
+    # ---- Agente de código: projeto ativo (F1) ----
+
+    @agents.function_tool
+    async def definir_projeto_ativo(self, caminho: str):
+        """Define qual pasta de projeto de código o assistente deve usar para ler e editar arquivos. Use quando o usuário disser algo como 'trabalha no projeto em tal caminho' ou 'muda para o projeto X'."""
+        return self.jarvis_control.definir_projeto_ativo(caminho)
+
+    @agents.function_tool
+    async def qual_projeto_ativo(self):
+        """Informa qual é o projeto de código atualmente configurado como ativo."""
+        projeto = self.jarvis_control.obter_projeto_ativo()
+        return projeto or "Nenhum projeto ativo definido ainda."
+
+    # ---- Agente de código: leitura (sem risco, não precisa confirmação) ----
+
+    @agents.function_tool
+    async def listar_arquivos_projeto(self, subpasta: str = "."):
+        """Lista os arquivos e pastas dentro do projeto ativo, ou de uma subpasta dele. Use para entender a estrutura do projeto antes de editar algo."""
+        return self.jarvis_control.listar_arquivos_projeto(subpasta)
+
+    @agents.function_tool
+    async def ler_arquivo_projeto(self, caminho_relativo: str):
+        """Lê o conteúdo de um arquivo dentro do projeto ativo. Use para entender o código existente antes de propor qualquer edição."""
+        return self.jarvis_control.ler_arquivo_projeto(caminho_relativo)
+
+    # ---- Agente de código: propor -> confirmar (F2) ----
+
+    @agents.function_tool
+    async def propor_edicao_arquivo(self, caminho_relativo: str, novo_conteudo: str, descricao: str = ""):
+        """Propõe uma edição em um arquivo do projeto ativo. NÃO grava a mudança ainda: apenas retorna um resumo e um código de confirmação. Fale o resumo para o usuário e só chame confirmar_acao_pendente depois que ele disser explicitamente 'sim', 'confirmo' ou equivalente."""
+        return self.jarvis_control.propor_edicao_arquivo(caminho_relativo, novo_conteudo, descricao)
+
+    @agents.function_tool
+    async def propor_comando_projeto(self, comando: str):
+        """Propõe rodar um comando de terminal (ex: git status, npm test, pytest) dentro da pasta do projeto ativo. NÃO executa ainda: retorna um código de confirmação. Só execute de fato após confirmação explícita do usuário via confirmar_acao_pendente."""
+        return self.jarvis_control.propor_comando(comando)
+
+    @agents.function_tool
+    async def confirmar_acao_pendente(self, codigo_confirmacao: str):
+        """Executa uma ação (edição de arquivo ou comando) que foi proposta anteriormente. NUNCA chame esta ferramenta sem o usuário ter confirmado verbalmente e de forma explícita (ex: 'sim', 'pode', 'confirmo')."""
+        return self.jarvis_control.confirmar_acao_pendente(codigo_confirmacao)
+
+    @agents.function_tool
+    async def cancelar_acao_pendente(self, codigo_confirmacao: str):
+        """Cancela uma ação proposta (edição ou comando) que ainda não foi confirmada."""
+        return self.jarvis_control.cancelar_acao_pendente(codigo_confirmacao)
+
+    # ---- Agente de código: commit manual ----
+
+    @agents.function_tool
+    async def criar_commit_git(self, mensagem: str):
+        """Cria um commit git manual no projeto ativo com a mensagem informada, incluindo todas as mudanças pendentes. Use quando o usuário pedir explicitamente para 'commitar' ou 'salvar no git'."""
+        return self.jarvis_control.commit_final_git(mensagem)
+
 
 # ==========================================
 # ENTRYPOINT
